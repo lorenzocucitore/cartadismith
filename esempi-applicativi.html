@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Esempi applicativi — La Carta di Smith</title>
+    <meta
+      name="description"
+      content="Applicazioni reali della Carta di Smith: forno a microonde, ablazione RF, antenna Wi-Fi e trasmettitore radio FM."
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+    <script defer src="vendor/katex/katex.min.js"></script>
+    <script defer src="vendor/katex/auto-render.min.js"></script>
+
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a href="index.html" class="brand">
+          <span class="brand__title">La Carta di Smith</span>
+          <span class="brand__course">Elettromagnetismo e Campi</span>
+        </a>
+        <nav class="site-nav" aria-label="Pagine del progetto">
+          <a href="cenni-teorici.html">Cenni teorici</a>
+          <a href="come-si-usa.html">Come si usa</a>
+          <a href="esempi-applicativi.html" class="is-current">Esempi applicativi</a>
+          <a href="simulatore.html" class="nav-sim">Simulatore</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="page-intro">
+        <div class="container-wide">
+          <h1>Esempi applicativi</h1>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="container-wide">
+          <div id="examples-root"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container-wide site-footer__inner">
+        <span>Carolina Barbaro, Lorenzo Cucitore, Anna Ferrari</span>
+        <span>Progetto di Elettromagnetismo e Campi, a.a. 2026/27, Politecnico di Milano</span>
+      </div>
+    </footer>
+
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>La Carta di Smith — Elettromagnetismo e Campi</title>
+    <meta
+      name="description"
+      content="Sintesi teorica, guida all'utilizzo e simulatore interattivo della Carta di Smith per il corso di Elettromagnetismo e Campi."
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+    <script defer src="vendor/katex/katex.min.js"></script>
+    <script defer src="vendor/katex/auto-render.min.js"></script>
+
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a href="index.html" class="brand">
+          <span class="brand__title">La Carta di Smith</span>
+          <span class="brand__course">Elettromagnetismo e Campi</span>
+        </a>
+        <nav class="site-nav" aria-label="Pagine del progetto">
+          <a href="cenni-teorici.html">Cenni teorici</a>
+          <a href="come-si-usa.html">Come si usa</a>
+          <a href="esempi-applicativi.html">Esempi applicativi</a>
+          <a href="simulatore.html" class="nav-sim">Simulatore</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="frontispiece">
+        <div class="container-wide frontispiece__grid">
+          <div>
+            <h1>La Carta di Smith</h1>
+            <p class="frontispiece__lead">
+              Strumento grafico per lo studio delle linee di trasmissione nel corso di
+              Elettromagnetismo e Campi: dalla derivazione delle circonferenze ortogonali sul piano
+              complesso $\Gamma = p + jq$ fino alla risoluzione grafica su linea ideale e con perdite.
+            </p>
+
+            <nav class="toc-list" aria-label="Indice delle pagine">
+              <a href="cenni-teorici.html" class="toc-item">
+                <span class="toc-item__title">Cenni teorici</span>
+                <span class="toc-item__desc">Equazioni della linea, trasformazione conforme e formulario</span>
+              </a>
+              <a href="come-si-usa.html" class="toc-item">
+                <span class="toc-item__title">Come si usa</span>
+                <span class="toc-item__desc">Procedimenti grafici su linea ideale e con perdite, video guida</span>
+              </a>
+              <a href="esempi-applicativi.html" class="toc-item">
+                <span class="toc-item__title">Esempi applicativi</span>
+                <span class="toc-item__desc">Raccolta di esercizi e casi applicativi</span>
+              </a>
+              <a href="simulatore.html" class="toc-item toc-item--framed">
+                <span class="toc-item__title">Simulatore</span>
+                <span class="toc-item__desc">Laboratorio interattivo in modalità automatica, manuale e verifica</span>
+              </a>
+            </nav>
+
+            <p class="frontispiece__credits">
+              <strong>Carolina Barbaro, Lorenzo Cucitore, Anna Ferrari</strong> —
+              Progetto di Elettromagnetismo e Campi, a.a. 2026/27, Politecnico di Milano
+            </p>
+          </div>
+
+          <div class="frontispiece__figure">
+            <svg
+              id="landing-preview-svg"
+              class="frontispiece__svg"
+              viewBox="-230 -230 460 460"
+              aria-label="Rappresentazione geometrica delle famiglie di circonferenze della Carta di Smith"
+            ></svg>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container-wide site-footer__inner">
+        <span>Carolina Barbaro, Lorenzo Cucitore, Anna Ferrari</span>
+        <span>Progetto di Elettromagnetismo e Campi, a.a. 2026/27, Politecnico di Milano</span>
+      </div>
+    </footer>
+
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

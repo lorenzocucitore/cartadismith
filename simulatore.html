@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simulatore — La Carta di Smith</title>
+    <meta
+      name="description"
+      content="Simulatore interattivo della Carta di Smith in modalità automatica, manuale a compasso e riga, e sfide con verifica su linea ideale e con perdite."
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+    <script defer src="vendor/katex/katex.min.js"></script>
+    <script defer src="vendor/katex/auto-render.min.js"></script>
+
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a href="index.html" class="brand">
+          <span class="brand__title">La Carta di Smith</span>
+          <span class="brand__course">Elettromagnetismo e Campi</span>
+        </a>
+        <nav class="site-nav" aria-label="Pagine del progetto">
+          <a href="cenni-teorici.html">Cenni teorici</a>
+          <a href="come-si-usa.html">Come si usa</a>
+          <a href="esempi-applicativi.html">Esempi applicativi</a>
+          <a href="simulatore.html" class="nav-sim is-current">Simulatore</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="page-intro">
+        <div class="container-wide">
+          <h1>Simulatore della Carta di Smith</h1>
+        </div>
+      </div>
+
+      <section class="section" style="padding-top: 1.15rem;">
+        <div class="container-wide">
+          <div class="sim-guide">
+            <div class="sim-guide__col">
+              <h3>Modalità automatica</h3>
+              <p>
+                Imposta $Z_C$, $Z_L$ e la distanza $d/\lambda$ oppure trascina $P_L$ direttamente sulla carta. Attivando la <strong>linea con perdite</strong>, specifichi l’attenuazione $A$ in $\text{dB/km}$ e la lunghezza d’onda $\lambda$ per confrontare la spirale continua con il procedimento in due passi: rotazione sul cerchio a $|\Gamma|$ costante fino a $P'$ seguita dalla riduzione radiale $e^{-2\alpha d}$ fino a $P_d$.
+              </p>
+            </div>
+            <div class="sim-guide__col">
+              <h3>Modalità manuale</h3>
+              <p>
+                Usa <strong>Puntina</strong>, <strong>Compasso</strong> (aggancio magnetico al centro $O$), <strong>Righello</strong> (con arco dell’angolo $\theta$), <strong>Arco $\Delta(d/\lambda)$</strong> (scegliendo verso orario o antiorario) e <strong>Scala $|\Gamma|$</strong> per leggere $|\Gamma|$, $\text{ROS}$, $|\Gamma|^2$ e $1-|\Gamma|^2$ sulle scale inferiori. Con le perdite attive sono disponibili anche <strong>Spirale</strong> e <strong>Attenuazione</strong> con confronto automatico tra i due metodi.
+              </p>
+            </div>
+            <div class="sim-guide__col">
+              <h3>Sfide e verifica</h3>
+              <p>
+                Scegli un esercizio su linea ideale o con perdite, costruisci la soluzione con gli strumenti manuali e premi <strong>Verifica costruzione</strong> per sovrapporre il tracciato esatto e leggere lo scarto geometrico sul piano $\Gamma$.
+              </p>
+            </div>
+          </div>
+
+          <div class="sim-frame">
+            <div class="workbench" id="lab-workbench"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container-wide site-footer__inner">
+        <span>Carolina Barbaro, Lorenzo Cucitore, Anna Ferrari</span>
+        <span>Progetto di Elettromagnetismo e Campi, a.a. 2026/27, Politecnico di Milano</span>
+      </div>
+    </footer>
+
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

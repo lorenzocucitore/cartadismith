@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cenni teorici — La Carta di Smith</title>
+    <meta
+      name="description"
+      content="Derivazione matematica della Carta di Smith dalle equazioni delle linee di trasmissione e trasformazione conforme interattiva."
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+    <script defer src="vendor/katex/katex.min.js"></script>
+    <script defer src="vendor/katex/auto-render.min.js"></script>
+
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a href="index.html" class="brand">
+          <span class="brand__title">La Carta di Smith</span>
+          <span class="brand__course">Elettromagnetismo e Campi</span>
+        </a>
+        <nav class="site-nav" aria-label="Pagine del progetto">
+          <a href="cenni-teorici.html" class="is-current">Cenni teorici</a>
+          <a href="come-si-usa.html">Come si usa</a>
+          <a href="esempi-applicativi.html">Esempi applicativi</a>
+          <a href="simulatore.html" class="nav-sim">Simulatore</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="page-intro">
+        <div class="container-narrow">
+          <h1>Cenni teorici</h1>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="container-narrow prose">
+          <h2>Richiami sulle linee di trasmissione ideali</h2>
+          <p>
+            Su una linea di trasmissione ideale priva di perdite di lunghezza $L$, caratterizzata dai
+            parametri distribuiti $l$ e $c$ e chiusa su un carico $Z_L$, la propagazione in regime
+            sinusoidale permanente (convenzione $e^{+j\omega t}$) è descritta dalla sovrapposizione di
+            un’onda progressiva e di un’onda regressiva di tensione e corrente:
+          </p>
+
+          <div class="eq-display">
+            $$V(z) = V_0^+ e^{-j\beta z}\bigl[1 + \Gamma_V(z)\bigr], \qquad I(z) = \frac{V_0^+}{Z_C} e^{-j\beta z}\bigl[1 - \Gamma_V(z)\bigr]$$
+            $$\beta = \omega\sqrt{l c}, \qquad Z_C = \frac{V^+(z)}{I^+(z)} = -\frac{V^-(z)}{I^-(z)} = \sqrt{\frac{l}{c}}$$
+            $$\Gamma_{V,L} = \frac{Z_L - Z_C}{Z_L + Z_C}, \qquad \Gamma_V(z) = \Gamma_{V,L}\,e^{-2j\beta(L-z)} = \Gamma_{V,L}\,e^{-2j\beta d}, \qquad Z_{\text{in}}(z) = \frac{V(z)}{I(z)}$$
+          </div>
+
+          <p>
+            Lo stesso formalismo vale per la riflessione di onde piane elettromagnetiche all’interfaccia
+            tra due mezzi, sostituendo campo elettrico ed impedenza d’onda con tensione e impedenza
+            caratteristica ($E \leftrightarrow V$, $H \leftrightarrow I$, $\eta = \sqrt{\mu/\varepsilon} \leftrightarrow Z_C$, $\Gamma_E \leftrightarrow \Gamma_V$).
+          </p>
+
+          <h2>Origine della Carta di Smith e normalizzazione</h2>
+          <p>
+            L’obiettivo della Carta di Smith è determinare graficamente l’impedenza di ingresso
+            $Z_{\text{in}}(z)$ lungo una linea evitando operazioni ripetute con i numeri complessi.
+            Dalle espressioni di $V(z)$ e $I(z)$ discende la relazione biunivoca tra impedenza di
+            ingresso e coefficiente di riflessione:
+          </p>
+
+          <div class="eq-display">
+            $$Z_{\text{in}}(z) = Z_C\,\frac{1 + \Gamma(z)}{1 - \Gamma(z)}$$
+          </div>
+
+          <p>
+            Per svincolarsi dal valore particolare dell’impedenza caratteristica $Z_C$ e ottenere una
+            rappresentazione universale, si introduce l’<strong>impedenza normalizzata</strong>
+            $z_{\text{in}}(z)$:
+          </p>
+
+          <div class="eq-display">
+            $$z_{\text{in}}(z) = \frac{Z_{\text{in}}(z)}{Z_C} = \frac{1 + \Gamma(z)}{1 - \Gamma(z)} \quad \Longleftrightarrow \quad \Gamma(z) = \frac{z_{\text{in}}(z) - 1}{z_{\text{in}}(z) + 1}$$
+          </div>
+
+          <p>
+            Esprimendo entrambe le grandezze in forma cartesiana, $z_{\text{in}} = r + jx$ e
+            $\Gamma(z) = p + jq$, esistono in linea di principio due possibilità per visualizzare
+            graficamente la corrispondenza: tracciare sul piano $(r, x)$ le curve a $p$ e $q$
+            costanti, oppure tracciare sul piano $(p, q)$ le famiglie di curve a $r$ e $x$ costanti.
+            Si adotta il <strong>piano $(p, q)$ di $\Gamma$</strong> per due motivi fondamentali:
+          </p>
+
+          <ul>
+            <li>
+              poiché per carichi passivi ($r \ge 0$) vale $|\Gamma| \in [0, 1]$, l’intero semipiano
+              destro delle impedenze rimane confinato all’interno di un cerchio di raggio unitario
+              (mentre sul piano $(r, x)$ gli assi si estenderebbero all’infinito);
+            </li>
+            <li>
+              al variare della coordinata $z$ lungo una linea priva di perdite, $\Gamma(z)$ cambia fase
+              mantenendo costante il modulo: muoversi lungo la linea equivale quindi a percorrere una
+              circonferenza centrata nell’origine del piano $\Gamma$.
+            </li>
+          </ul>
+
+          <h3>Derivazione delle famiglie di circonferenze</h3>
+          <p>
+            Sostituendo $z_{\text{in}} = r + jx$ e $\Gamma = p + jq$ nella relazione normalizzata e
+            razionalizzando il denominatore si ottiene:
+          </p>
+
+          <div class="eq-display">
+            $$r + jx = \frac{1 + p + jq}{(1 - p) - jq}\,\frac{(1 - p) + jq}{(1 - p) + jq} = \frac{1 - p^2 - q^2 + 2jq}{(1 - p)^2 + q^2}$$
+          </div>
+
+          <p>
+            Separando la parte reale $r$ e la parte immaginaria $x$:
+          </p>
+
+          <div class="eq-display">
+            $$r = \frac{1 - p^2 - q^2}{(1 - p)^2 + q^2}, \qquad x = \frac{2q}{(1 - p)^2 + q^2}$$
+          </div>
+
+          <p>
+            Manipolando algebricamente queste due identità (completando i quadrati rispetto a $p$ e a
+            $q$), si riconosce che sia le curve a resistenza costante sia quelle a reattanza costante
+            descrivono famiglie di circonferenze della forma $(p - p_c)^2 + (q - q_c)^2 = R^2$:
+          </p>
+
+          <div class="eq-pair">
+            <div>
+              <div class="eq-pair__caption">Circonferenze a resistenza costante ($r \ge 0$)</div>
+              $$\left(p - \frac{r}{r+1}\right)^2 + q^2 = \left(\frac{1}{r+1}\right)^2$$
+              $$\left[p - \left(1 - \frac{1}{r+1}\right)\right]^2 + q^2 = \left(\frac{1}{r+1}\right)^2$$
+              $$p_c = 1 - \frac{1}{r+1}, \qquad q_c = 0, \qquad R = \frac{1}{r+1}$$
+            </div>
+            <div>
+              <div class="eq-pair__caption">Circonferenze a reattanza costante ($x \in \mathbb{R}$)</div>
+              $$(p - 1)^2 + \left(q - \frac{1}{x}\right)^2 = \left(\frac{1}{x}\right)^2$$
+              $$p_c = 1, \qquad q_c = \frac{1}{x}, \qquad R = \frac{1}{|x|}$$
+            </div>
+          </div>
+
+          <p>
+            Le circonferenze a resistenza costante hanno tutte centro sul semiasse reale positivo
+            $p \ge 0$ (poiché $r \ge 0$) e sono tutte tangenti alla retta verticale $p = 1$ nel punto
+            $(1, 0)$; quella passante per l’origine corrisponde a $r = 1$. Le circonferenze a reattanza
+            costante sono invece tutte tangenti all’asse orizzontale $q = 0$ nel punto $(1, 0)$: si
+            trovano nel semipiano superiore $q > 0$ per carichi induttivi ($x > 0$) e nel semipiano
+            inferiore $q < 0$ per carichi capacitivi ($x < 0$).
+          </p>
+
+          <p class="editorial-note">
+            <strong>Proprietà di trasformazione conforme:</strong> nel passaggio dal piano $(r, x)$ al
+            piano $(p, q)$, le rette verticali ($r = \text{cost}$) si mappano nelle circonferenze
+            tangenti a $p = 1$ e le rette orizzontali ($x = \text{cost}$) negli archi tangenti a
+            $q = 0$. Poiché in ogni punto l’ortogonalità tra le due famiglie di curve viene conservata,
+            la mappa $\Gamma(z)$ costituisce una trasformazione conforme.
+          </p>
+        </div>
+      </section>
+
+      <!-- SIMULATORE DELLA TRASFORMAZIONE CONFORME -->
+      <section class="section">
+        <div class="container-wide">
+          <div class="prose">
+            <h2>Trasformazione conforme dal piano $z$ al piano $\Gamma$</h2>
+            <p>
+              Trascina il punto $z$ sul semipiano delle impedenze (oppure direttamente sul disco di
+              riflessione), passa il puntatore sulle linee della griglia per evidenziarne l’immagine e
+              agisci sul cursore di deformazione per osservare come le rette ortogonali di partenza si
+              richiudano nelle circonferenze della Carta di Smith.
+            </p>
+          </div>
+
+          <div class="sim-frame" style="margin-top: 1.4rem;">
+            <div class="workbench" id="genesis-workbench"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container-narrow prose">
+          <h2>Luoghi geometrici e relazioni principali</h2>
+          <ul>
+            <li>
+              <strong>Circonferenza esterna ($r = 0$, $|\Gamma| = 1$):</strong> luogo dei punti di
+              impedenza puramente immaginaria; i punti esterni a tale cerchio corrispondono a parti
+              reali negative ($r < 0$).
+            </li>
+            <li>
+              <strong>Asse reale ($q = 0$, ovvero $x = 0$):</strong> segmenti tra $-1$ e $1$ che
+              raccolgono le impedenze puramente reali.
+            </li>
+            <li>
+              <strong>Cortocircuito ($z = 0$):</strong> corrisponde al punto $(-1, 0)$, intersezione tra
+              $r = 0$ e $x = 0$; muovendosi lungo una linea chiusa in cortocircuito si percorre la
+              circonferenza esterna incontrando solo reattanze pure.
+            </li>
+            <li>
+              <strong>Circuito aperto ($r \to +\infty$ o $x \to \pm\infty$):</strong> corrisponde alla
+              circonferenza degenerata nel punto $(1, 0)$.
+            </li>
+            <li>
+              <strong>Carico adattato ($z = 1$, ovvero $Z_{\text{in}} = Z_C$):</strong> corrisponde
+              all’origine $(0, 0)$ del piano $\Gamma$, dove $\Gamma = 0$.
+            </li>
+          </ul>
+
+          <h3>Moto lungo la linea, trasmissione e carta delle ammettenze</h3>
+          <p>
+            Spostandosi dal carico verso il generatore di una distanza $d = L - z$, il coefficiente di
+            riflessione vale $\Gamma(d) = \Gamma_L e^{-j2\beta d} = \Gamma_L e^{-j4\pi d/\lambda}$: il
+            modulo rimane invariato e la fase decresce di $\theta(d/\lambda) = -4\pi d/\lambda$
+            radianti, provocando una <strong>rotazione oraria</strong> lungo il cerchio centrato in
+            $O$. Un giro completo corrisponde a $d = \lambda/2$ (stessa impedenza), mentre mezzo giro
+            corrisponde a $d = \lambda/4$, dove $\Gamma$ cambia segno e l’impedenza si inverte:
+          </p>
+
+          <div class="eq-display">
+            $$z_{\text{in}}(d = \lambda/4) = \frac{1 + \Gamma(\lambda/4)}{1 - \Gamma(\lambda/4)} = \frac{1 - \Gamma(0)}{1 + \Gamma(0)} = \frac{1}{z_{\text{in}}(0)} \quad \Longrightarrow \quad Z_{\text{in}}(\lambda/4) = \frac{Z_C^2}{Z_L}$$
+          </div>
+
+          <p>
+            Il <strong>coefficiente di trasmissione</strong> al carico $T_L = 1 + \Gamma_L$ si ottiene
+            geometricamente come il vettore orientato $\overline{CP_L}$ dal punto di cortocircuito
+            $C = (-1, 0)$ fino a $P_L$. L’inserzione in serie di un elemento puramente resistivo sposta
+            il punto lungo una circonferenza a $x$ costante, mentre un elemento reattivo in serie lo
+            sposta lungo una circonferenza a $r$ costante.
+          </p>
+
+          <p>
+            Infine, l’<strong>ammettenza normalizzata</strong> $y_{\text{in}}(z) = Y_{\text{in}}(z)/Y_C = 1/z_{\text{in}}(z)$
+            soddisfa la stessa relazione biunivoca con il coefficiente di riflessione in corrente
+            $\Gamma_I(z) = -\Gamma(z)$:
+          </p>
+
+          <div class="eq-display">
+            $$\Gamma_I(z) = \frac{y_{\text{in}}(z) - 1}{y_{\text{in}}(z) + 1}, \qquad y_{\text{in}}(z) = \frac{1 + \Gamma_I(z)}{1 - \Gamma_I(z)} = \frac{1}{z_{\text{in}}(z)}$$
+          </div>
+
+          <p>
+            Poiché $\Gamma_I = -\Gamma$, $y_{\text{in}}(z)$ si individua immediatamente sulla carta
+            costruendo il punto simmetrico rispetto all’origine ($180^\circ$).
+          </p>
+
+          <h3>Estensione alle linee con perdite</h3>
+          <p>
+            In presenza di perdite lungo la linea ($\gamma = \alpha + j\beta$), le onde progressiva e
+            regressiva si attenuano entrambe di un fattore $e^{-\alpha d}$ nel percorso di lunghezza
+            $d$. Pertanto, muovendosi dal carico verso il generatore, il coefficiente di riflessione
+            subisce l’attenuazione complessiva di andata e ritorno $e^{-2\alpha d}$:
+          </p>
+
+          <div class="eq-display">
+            $$\Gamma(d) = \Gamma_L\,e^{-2\gamma d} = \Gamma_L\,e^{-2\alpha d}\,e^{-j2\beta d}$$
+          </div>
+
+          <p>
+            Esprimendo l’attenuazione lineare $A$ in $\text{dB/km}$ e la distanza fisica $d_{\text{km}}$
+            in chilometri, la costante di attenuazione $\alpha$ in $\text{Np/km}$ e i fattori di
+            riduzione risultano:
+          </p>
+
+          <div class="eq-display">
+            $$\alpha\;[\text{Np/km}] = \frac{A\;[\text{dB/km}]}{20\log_{10} e} \approx \frac{A}{8.686}, \qquad e^{-\alpha d} = 10^{-\frac{A\,d_{\text{km}}}{20}}, \qquad e^{-2\alpha d} = 10^{-\frac{A\,d_{\text{km}}}{10}}$$
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container-narrow">
+          <h2>Formulario di riferimento</h2>
+          <table class="formula-table">
+            <thead>
+              <tr>
+                <th>Grandezza</th>
+                <th>Relazione analitica</th>
+                <th>Lettura sulla Carta di Smith</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Impedenza normalizzata</td>
+                <td>$z = \dfrac{Z}{Z_C} = r + jx = \dfrac{1 + \Gamma}{1 - \Gamma}$</td>
+                <td>Intersezione tra cerchio $r$ e arco $x$</td>
+              </tr>
+              <tr>
+                <td>Coefficiente di riflessione</td>
+                <td>$\Gamma = p + jq = \dfrac{z - 1}{z + 1}$</td>
+                <td>Vettore $\overline{OP}$ dall’origine $O=(0,0)$</td>
+              </tr>
+              <tr>
+                <td>Coefficiente di trasmissione</td>
+                <td>$T = 1 + \Gamma$</td>
+                <td>Vettore $\overline{CP}$ dal cortocircuito $C=(-1,0)$</td>
+              </tr>
+              <tr>
+                <td>Ammettenza normalizzata</td>
+                <td>$y = \dfrac{1}{z} = g + jb, \quad \Gamma_I = -\Gamma$</td>
+                <td>Punto simmetrico a $P$ rispetto a $O$ ($180^\circ$)</td>
+              </tr>
+              <tr>
+                <td>Linea ideale</td>
+                <td>$\Gamma(d) = \Gamma_L e^{-j4\pi d/\lambda}$</td>
+                <td>Rotazione a $|\Gamma|$ costante (oraria verso il generatore)</td>
+              </tr>
+              <tr>
+                <td>Linea con perdite</td>
+                <td>$\Gamma(d) = \Gamma_L e^{-2\alpha d} e^{-j4\pi d/\lambda}$</td>
+                <td>Spirale logaritmica entrante oppure cerchio seguito da scala radiale</td>
+              </tr>
+              <tr>
+                <td>Rapporto d’onda stazionaria</td>
+                <td>$\text{ROS} = \dfrac{1 + |\Gamma|}{1 - |\Gamma|}$</td>
+                <td>Valore di $r$ sull’asse reale destro del cerchio $|\Gamma|$</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container-wide site-footer__inner">
+        <span>Carolina Barbaro, Lorenzo Cucitore, Anna Ferrari</span>
+        <span>Progetto di Elettromagnetismo e Campi, a.a. 2026/27, Politecnico di Milano</span>
+      </div>
+    </footer>
+
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

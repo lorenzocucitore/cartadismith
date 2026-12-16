@@ -9,6 +9,8 @@ import {
   rotateGammaLossy,
   sampleLossySpiral,
   dbPerKmToNpPerKm,
+  dbPerKmToNpPerM,
+  npPerMToDbPerKm,
   gammaToWTG,
   gammaToWTL,
   vswrFromMag,
@@ -157,6 +159,7 @@ export function initLabSimulator(container) {
     dOverLambda: 0.15,
     direction: 'generator',
     lossy: false,
+    attenUnit: 'db_km', // 'db_km' | 'np_m'
     alphaDbPerKm: 6,
     lambdaMeters: 1000,
     lossyView: 'both',
@@ -509,8 +512,133 @@ export function initLabSimulator(container) {
     return g;
   }
 
+  function getRaySegmentInGamma(ray) {
+    const dx = ray.to.re - ray.from.re;
+    const dy = ray.to.im - ray.from.im;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) return null;
+    const ux = dx / len;
+    const uy = dy / len;
+    const crossOriginDist = Math.abs(ray.from.re * uy - ray.from.im * ux);
+    if (crossOriginDist * CHART_R < 4) {
+      const pRef = cAbs(ray.to) >= cAbs(ray.from) ? ray.to : ray.from;
+      const rLen = cAbs(pRef);
+      const rx = rLen > 1e-6 ? pRef.re / rLen : ux;
+      const ry = rLen > 1e-6 ? pRef.im / rLen : uy;
+      return {
+        a: { re: -rx * 1.04, im: -ry * 1.04 },
+        b: { re: rx * 1.04, im: ry * 1.04 },
+        passesOrigin: true,
+      };
+    }
+    return { a: ray.from, b: ray.to, passesOrigin: false };
+  }
+
+  function closestPointOnSegment(pt, a, b) {
+    const dx = b.re - a.re;
+    const dy = b.im - a.im;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq < 1e-12) return { pt: a, dist: Math.hypot(pt.re - a.re, pt.im - a.im) };
+    const t = Math.max(0, Math.min(1, ((pt.re - a.re) * dx + (pt.im - a.im) * dy) / lenSq));
+    const proj = { re: a.re + t * dx, im: a.im + t * dy };
+    return { pt: proj, dist: Math.hypot(pt.re - proj.re, pt.im - proj.im) };
+  }
+
+  function isPointOnArcSweep(arc, ptG) {
+    const isCcw = arc.direction === 'ccw';
+    const arcSweep = isCcw ? arc.deltaWtgCCW : arc.deltaWtgCW;
+    const ptSweep = computeSweepDeltaWTG(arc.startG, ptG);
+    const ptDelta = isCcw ? ptSweep.ccw : ptSweep.cw;
+    return ptDelta <= arcSweep + 0.002;
+  }
+
+  function intersectSegmentCircle(a, b, center, radius) {
+    const dx = b.re - a.re;
+    const dy = b.im - a.im;
+    const fx = a.re - center.re;
+    const fy = a.im - center.im;
+    const A = dx * dx + dy * dy;
+    if (A < 1e-12) return [];
+    const B = 2 * (fx * dx + fy * dy);
+    const C = fx * fx + fy * fy - radius * radius;
+    const disc = B * B - 4 * A * C;
+    if (disc < 0) return [];
+    const sqrtDisc = Math.sqrt(disc);
+    const out = [];
+    for (const t of [(-B - sqrtDisc) / (2 * A), (-B + sqrtDisc) / (2 * A)]) {
+      if (t >= -1e-4 && t <= 1 + 1e-4) {
+        const pt = { re: a.re + t * dx, im: a.im + t * dy };
+        if (cAbs(pt) <= 1.005) out.push(clampToUnitDisk(pt));
+      }
+    }
+    return out;
+  }
+
+  function intersectCircles(c1, r1, c2, r2) {
+    const d = Math.hypot(c2.re - c1.re, c2.im - c1.im);
+    if (d < 1e-6 || d > r1 + r2 + 1e-6 || d < Math.abs(r1 - r2) - 1e-6) return [];
+    const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+    const hSq = Math.max(0, r1 * r1 - a * a);
+    const h = Math.sqrt(hSq);
+    const ux = (c2.re - c1.re) / d;
+    const uy = (c2.im - c1.im) / d;
+    const mx = c1.re + a * ux;
+    const my = c1.im + a * uy;
+    const candidates =
+      h < 1e-6
+        ? [{ re: mx, im: my }]
+        : [
+            { re: mx + h * -uy, im: my + h * ux },
+            { re: mx - h * -uy, im: my - h * ux },
+          ];
+    return candidates.filter((p) => cAbs(p) <= 1.005).map(clampToUnitDisk);
+  }
+
+  function intersectSegments(a1, b1, a2, b2) {
+    const dx1 = b1.re - a1.re;
+    const dy1 = b1.im - a1.im;
+    const dx2 = b2.re - a2.re;
+    const dy2 = b2.im - a2.im;
+    const det = dx1 * dy2 - dy1 * dx2;
+    if (Math.abs(det) < 1e-9) return null;
+    const t = ((a2.re - a1.re) * dy2 - (a2.im - a1.im) * dx2) / det;
+    const u = ((a2.re - a1.re) * dy1 - (a2.im - a1.im) * dx1) / det;
+    if (t < -1e-4 || t > 1 + 1e-4 || u < -1e-4 || u > 1 + 1e-4) return null;
+    const pt = { re: a1.re + t * dx1, im: a1.im + t * dy1 };
+    return cAbs(pt) <= 1.005 ? clampToUnitDisk(pt) : null;
+  }
+
   function getSnapCandidate(rawG) {
     if (state.altKeyPressed) return null;
+
+    const pointThresh = 0.045 / Math.sqrt(state.zoom);
+    const gridThresh = 0.022 / Math.sqrt(state.zoom);
+
+    if (state.tool === 'attenuate' && state.draftAttenStart) {
+      const target = computeRadialAttenTarget(state.draftAttenStart, rawG);
+      if (cAbs(target.g) < pointThresh) {
+        return { g: { re: 0, im: 0 }, label: 'O(0,0)', highlight: null };
+      }
+      const mag0 = cAbs(state.draftAttenStart);
+      if (mag0 > 1e-6) {
+        const ux = state.draftAttenStart.re / mag0;
+        const uy = state.draftAttenStart.im / mag0;
+        for (const cItem of state.circles) {
+          const hits = intersectSegmentCircle({ re: 0, im: 0 }, state.draftAttenStart, cItem.center, cItem.radius);
+          for (const h of hits) {
+            if (Math.hypot(h.re - target.g.re, h.im - target.g.im) < gridThresh) {
+              return { g: h, label: cItem.name, highlight: null };
+            }
+          }
+        }
+        for (const sc of state.scaleMarks) {
+          if (sc.mag <= mag0 + 1e-4 && Math.abs(cAbs(target.g) - sc.mag) < gridThresh) {
+            return { g: { re: ux * sc.mag, im: uy * sc.mag }, label: sc.name, highlight: null };
+          }
+        }
+      }
+      return null;
+    }
 
     const anchors = [
       { g: { re: 0, im: 0 }, label: 'O(0,0)' },
@@ -520,12 +648,31 @@ export function initLabSimulator(container) {
     for (const pt of state.points) {
       anchors.push({ g: pt.g, label: pt.name });
     }
-    const pointThresh = 0.045 / Math.sqrt(state.zoom);
+    for (const arc of state.arcs) {
+      anchors.push({ g: arc.endG, label: `fine ${arc.name}` });
+      anchors.push({ g: arc.startG, label: `inizio ${arc.name}` });
+    }
+    for (const sp of state.spirals) {
+      const spEnd = rotateGammaLossy(
+        sp.startG,
+        sp.dOverLambda,
+        sp.alphaDbPerKm,
+        sp.lambdaMeters,
+        sp.direction
+      ).gamma;
+      anchors.push({ g: spEnd, label: `fine ${sp.name}` });
+      anchors.push({ g: sp.startG, label: `inizio ${sp.name}` });
+    }
+    for (const at of state.attenuations) {
+      anchors.push({ g: at.toG, label: `fine ${at.name}` });
+      anchors.push({ g: at.fromG, label: `inizio ${at.name}` });
+    }
+
     let bestAnchor = null;
     let bestAnchorDist = pointThresh;
     for (const a of anchors) {
       const d = Math.hypot(rawG.re - a.g.re, rawG.im - a.g.im);
-      if (d < bestAnchorDist) {
+      if (d < bestAnchorDist - 1e-6) {
         bestAnchorDist = d;
         bestAnchor = a;
       }
@@ -534,20 +681,101 @@ export function initLabSimulator(container) {
       return { g: bestAnchor.g, label: bestAnchor.label, highlight: null };
     }
 
+    const interThresh = 0.032 / Math.sqrt(state.zoom);
+    let bestInter = null;
+    let bestInterDist = interThresh;
+    const checkInter = (pt, label) => {
+      const d = Math.hypot(rawG.re - pt.re, rawG.im - pt.im);
+      if (d < bestInterDist) {
+        bestInterDist = d;
+        bestInter = { g: pt, label, highlight: null };
+      }
+    };
+
+    const raySegments = state.rays
+      .map((ray) => ({ ray, seg: getRaySegmentInGamma(ray) }))
+      .filter((entry) => entry.seg !== null);
+
+    for (const { ray, seg } of raySegments) {
+      for (const cItem of state.circles) {
+        for (const pt of intersectSegmentCircle(seg.a, seg.b, cItem.center, cItem.radius)) {
+          checkInter(pt, `${cItem.name} ∩ ${ray.name}`);
+        }
+      }
+      for (const arc of state.arcs) {
+        for (const pt of intersectSegmentCircle(seg.a, seg.b, { re: 0, im: 0 }, arc.radius)) {
+          if (isPointOnArcSweep(arc, pt)) {
+            checkInter(pt, `${arc.name} ∩ ${ray.name}`);
+          }
+        }
+      }
+    }
+    for (let i = 0; i < raySegments.length; i += 1) {
+      for (let j = i + 1; j < raySegments.length; j += 1) {
+        const pt = intersectSegments(raySegments[i].seg.a, raySegments[i].seg.b, raySegments[j].seg.a, raySegments[j].seg.b);
+        if (pt) checkInter(pt, `${raySegments[i].ray.name} ∩ ${raySegments[j].ray.name}`);
+      }
+    }
+    for (let i = 0; i < state.circles.length; i += 1) {
+      for (let j = i + 1; j < state.circles.length; j += 1) {
+        const c1 = state.circles[i];
+        const c2 = state.circles[j];
+        for (const pt of intersectCircles(c1.center, c1.radius, c2.center, c2.radius)) {
+          checkInter(pt, `${c1.name} ∩ ${c2.name}`);
+        }
+      }
+    }
+    if (bestInter) {
+      return bestInter;
+    }
+
     const mag = cAbs(rawG);
     if (mag > 1.03) return null;
 
-    const gridThresh = 0.022 / Math.sqrt(state.zoom);
+    let bestCurve = null;
+    let bestCurveDist = gridThresh;
+
     for (const cItem of state.circles) {
       const distToCenter = Math.hypot(rawG.re - cItem.center.re, rawG.im - cItem.center.im);
-      if (Math.abs(distToCenter - cItem.radius) < gridThresh && distToCenter > 1e-6) {
+      const dCurve = Math.abs(distToCenter - cItem.radius);
+      if (dCurve < bestCurveDist && distToCenter > 1e-6) {
         const ux = (rawG.re - cItem.center.re) / distToCenter;
         const uy = (rawG.im - cItem.center.im) / distToCenter;
-        const snappedG = clampToUnitDisk({
-          re: cItem.center.re + ux * cItem.radius,
-          im: cItem.center.im + uy * cItem.radius,
-        });
-        return { g: snappedG, label: cItem.name, highlight: null };
+        bestCurveDist = dCurve;
+        bestCurve = {
+          kind: 'circle',
+          center: cItem.center,
+          radius: cItem.radius,
+          g: clampToUnitDisk({ re: cItem.center.re + ux * cItem.radius, im: cItem.center.im + uy * cItem.radius }),
+          label: cItem.name,
+        };
+      }
+    }
+
+    for (const arc of state.arcs) {
+      if (mag > 1e-6) {
+        const dArc = Math.abs(mag - arc.radius);
+        if (dArc < bestCurveDist) {
+          const proj = { re: (rawG.re / mag) * arc.radius, im: (rawG.im / mag) * arc.radius };
+          if (isPointOnArcSweep(arc, proj)) {
+            bestCurveDist = dArc;
+            bestCurve = {
+              kind: 'circle',
+              center: { re: 0, im: 0 },
+              radius: arc.radius,
+              g: clampToUnitDisk(proj),
+              label: arc.name,
+            };
+          }
+        }
+      }
+    }
+
+    for (const { ray, seg } of raySegments) {
+      const { pt, dist } = closestPointOnSegment(rawG, seg.a, seg.b);
+      if (dist < bestCurveDist && cAbs(pt) <= 1.005) {
+        bestCurveDist = dist;
+        bestCurve = { kind: 'ray', seg, g: clampToUnitDisk(pt), label: ray.name };
       }
     }
 
@@ -580,6 +808,44 @@ export function initLabSimulator(container) {
           bestX = x;
         }
       }
+    }
+
+    if (bestCurve) {
+      const gridChecks = [];
+      if (bestR !== null) {
+        const { pc, R } = rCircleParams(bestR);
+        gridChecks.push({ label: `r=${bestR}`, highlight: { r: bestR, x: null }, center: { re: pc, im: 0 }, radius: R });
+      }
+      if (bestX !== null) {
+        if (bestX === 0) {
+          gridChecks.push({ label: 'x=0', highlight: { r: null, x: 0 }, seg: { a: { re: -1, im: 0 }, b: { re: 1, im: 0 } } });
+        } else {
+          const { pc, qc, R } = xCircleParams(bestX);
+          gridChecks.push({ label: `x=${bestX}`, highlight: { r: null, x: bestX }, center: { re: pc, im: qc }, radius: R });
+        }
+      }
+      const crossThresh = gridThresh * 1.45;
+      for (const gc of gridChecks) {
+        let hits = [];
+        if (bestCurve.kind === 'circle') {
+          hits = gc.seg
+            ? intersectSegmentCircle(gc.seg.a, gc.seg.b, bestCurve.center, bestCurve.radius)
+            : intersectCircles(bestCurve.center, bestCurve.radius, gc.center, gc.radius);
+        } else if (bestCurve.kind === 'ray') {
+          if (gc.seg) {
+            const p = intersectSegments(bestCurve.seg.a, bestCurve.seg.b, gc.seg.a, gc.seg.b);
+            if (p) hits = [p];
+          } else {
+            hits = intersectSegmentCircle(bestCurve.seg.a, bestCurve.seg.b, gc.center, gc.radius);
+          }
+        }
+        for (const h of hits) {
+          if (Math.hypot(rawG.re - h.re, rawG.im - h.im) < crossThresh) {
+            return { g: h, label: `${bestCurve.label} ∩ ${gc.label}`, highlight: gc.highlight };
+          }
+        }
+      }
+      return { g: bestCurve.g, label: bestCurve.label, highlight: null };
     }
 
     if (bestR !== null && bestX !== null) {
@@ -1215,7 +1481,7 @@ export function initLabSimulator(container) {
       const alphaNp = dbPerKmToNpPerKm(lp.alphaDbPerKm);
       if (alphaNp > 1e-6 && at.factor > 0.02 && at.factor < 0.998) {
         const dKm = -Math.log(at.factor) / (2 * alphaNp);
-        deltaWtg = (dKm * 1000) / Math.max(1, lp.lambdaMeters);
+        deltaWtg = (dKm * 1000) / Math.max(0.001, lp.lambdaMeters);
         const oppDir = lp.direction === 'load' ? 'generator' : 'load';
         startG = rotateGamma(at.fromG, deltaWtg, oppDir);
         direction = lp.direction;
@@ -1606,7 +1872,8 @@ export function initLabSimulator(container) {
     }
 
     if (state.tool === 'attenuate' && state.draftAttenStart && state.pointerG) {
-      const target = computeRadialAttenTarget(state.draftAttenStart, state.pointerG);
+      const targetG = state.snapTarget ? state.snapTarget.g : state.pointerG;
+      const target = computeRadialAttenTarget(state.draftAttenStart, targetG);
       drawAttenuationGeometry(
         layer,
         {
@@ -1908,9 +2175,23 @@ export function initLabSimulator(container) {
     ];
 
     if (lossyInfo) {
+      const dRow =
+        state.attenUnit === 'np_m'
+          ? { label: 'Distanza fisica $d$', val: tex(`${fmtNum(lossyInfo.dKm * 1000, 2)}\\text{ m}`) }
+          : { label: 'Distanza fisica $d$', val: tex(`${fmtNum(lossyInfo.dKm, 3)}\\text{ km}`) };
+      const alphaRow =
+        state.attenUnit === 'np_m'
+          ? {
+              label: 'Attenuazione equivalente $A$',
+              val: tex(`${fmtNum(state.alphaDbPerKm, 2)}\\text{ dB/km}`),
+            }
+          : {
+              label: 'Costante $\\alpha$',
+              val: tex(`${fmtNum(lossyInfo.alphaNpPerKm, 3)}\\text{ Np/km}`),
+            };
       rows.push(
-        { label: 'Distanza fisica $d$', val: tex(`${fmtNum(lossyInfo.dKm, 3)}\\text{ km}`) },
-        { label: 'Costante $\\alpha$', val: tex(`${fmtNum(lossyInfo.alphaNpPerKm, 3)}\\text{ Np/km}`) },
+        dRow,
+        alphaRow,
         { label: 'Fattore d’onda $e^{-\\alpha d}$', val: tex(fmtNum(lossyInfo.waveFactor, 4)) },
         { label: 'Fattore su $\\Gamma$ ($e^{-2\\alpha d}$)', val: tex(fmtNum(lossyInfo.reflFactor, 4)) },
         { label: 'Modulo attenuato $|\\Gamma(d)|$', val: tex(fmtNum(cAbs(gammaFinal), 3)) }
@@ -1924,6 +2205,41 @@ export function initLabSimulator(container) {
     return rows;
   }
 
+  function buildLossyAlphaFieldHtml(inputId, alphaDbPerKm, unit) {
+    const isNpM = unit === 'np_m';
+    const label = isNpM ? 'Costante $\\alpha$ (Np/m)' : 'Attenuazione $A$ (dB/km)';
+    const step = isNpM ? '0.001' : '0.5';
+    const val = isNpM
+      ? parseFloat(dbPerKmToNpPerM(alphaDbPerKm).toFixed(6))
+      : parseFloat(alphaDbPerKm.toFixed(4));
+    return `
+      <div class="field" style="grid-column: 1 / -1;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <label for="${inputId}">${label}</label>
+          <span class="arc-dir-toggle" role="group" aria-label="Unità attenuazione">
+            <button type="button" class="btn btn--sm ${!isNpM ? 'is-active' : ''}" data-atten-unit="db_km">dB/km</button>
+            <button type="button" class="btn btn--sm ${isNpM ? 'is-active' : ''}" data-atten-unit="np_m">Np/m</button>
+          </span>
+        </div>
+        <input id="${inputId}" type="number" step="${step}" min="0" value="${val}" />
+      </div>
+    `;
+  }
+
+  function formatAlphaConversionTex(alphaDbPerKm, unit) {
+    if (unit === 'np_m') {
+      return `A = 20\\log_{10}(e)\\cdot 1000\\,\\alpha = ${fmtNum(alphaDbPerKm, 2)}\\text{ dB/km}`;
+    }
+    const aKm = dbPerKmToNpPerKm(alphaDbPerKm);
+    const aM = dbPerKmToNpPerM(alphaDbPerKm);
+    return `\\alpha = \\frac{A}{20\\log_{10} e} = ${fmtNum(aKm, 3)}\\text{ Np/km}\\;(${fmtNum(aM, 6)}\\text{ Np/m})`;
+  }
+
+  function parseAlphaInputToDbPerKm(rawValue, unit) {
+    const v = Math.max(0, parseFloat(rawValue) || 0);
+    return unit === 'np_m' ? npPerMToDbPerKm(v) : v;
+  }
+
   function renderAutoSidebar() {
     const rows = getAutoTelemetryRows();
     const maxDist = state.lossy ? 1.0 : 0.5;
@@ -1932,13 +2248,10 @@ export function initLabSimulator(container) {
     const lossyControlsHtml = state.lossy
       ? `
       <div class="input-grid" style="margin-top:0.7rem;">
-        <div class="field">
-          <label for="inp-alpha">Attenuazione $A$ (dB/km)</label>
-          <input id="inp-alpha" type="number" step="0.5" min="0" value="${state.alphaDbPerKm}" />
-        </div>
-        <div class="field">
+        ${buildLossyAlphaFieldHtml('inp-alpha', state.alphaDbPerKm, state.attenUnit)}
+        <div class="field" style="grid-column: 1 / -1;">
           <label for="inp-lambda">Lunghezza d’onda $\\lambda$ (m)</label>
-          <input id="inp-lambda" type="number" step="50" min="1" value="${state.lambdaMeters}" />
+          <input id="inp-lambda" type="number" step="any" min="0.001" value="${state.lambdaMeters}" />
         </div>
       </div>
       <div class="field" style="margin-top:0.6rem;">
@@ -2055,13 +2368,23 @@ export function initLabSimulator(container) {
       const inpLambda = sidebar.querySelector('#inp-lambda');
       const inpLossyView = sidebar.querySelector('#inp-lossy-view');
 
+      sidebar.querySelectorAll('[data-atten-unit]').forEach((unitBtn) => {
+        unitBtn.addEventListener('click', () => {
+          const nextUnit = unitBtn.getAttribute('data-atten-unit');
+          if (nextUnit && nextUnit !== state.attenUnit) {
+            state.attenUnit = nextUnit;
+            renderAutoSidebar();
+          }
+        });
+      });
+
       inpAlpha.addEventListener('input', () => {
-        state.alphaDbPerKm = Math.max(0, parseFloat(inpAlpha.value) || 0);
+        state.alphaDbPerKm = parseAlphaInputToDbPerKm(inpAlpha.value, state.attenUnit);
         renderChart();
         updateAutoReadoutOnly();
       });
       inpLambda.addEventListener('input', () => {
-        state.lambdaMeters = Math.max(1, parseFloat(inpLambda.value) || 1000);
+        state.lambdaMeters = Math.max(0.001, parseFloat(inpLambda.value) || 1000);
         renderChart();
         updateAutoReadoutOnly();
       });
@@ -2314,21 +2637,17 @@ export function initLabSimulator(container) {
         ? '<p style="font-family:var(--font-sans); font-size:0.84rem; color:var(--ink-muted); margin:0;">Nessuna misura o costruzione tracciata.</p>'
         : `<table class="telemetry-table"><tbody>${allTraces.join('')}</tbody></table>`;
 
-    const alphaNpCur = dbPerKmToNpPerKm(state.alphaDbPerKm);
     const lossyPanelHtml = state.lossy
       ? `
       <div class="input-grid" style="margin-top:0.75rem;">
-        <div class="field">
-          <label for="man-alpha">Attenuazione $A$ (dB/km)</label>
-          <input id="man-alpha" type="number" step="0.5" min="0" value="${state.alphaDbPerKm}" />
-        </div>
-        <div class="field">
+        ${buildLossyAlphaFieldHtml('man-alpha', state.alphaDbPerKm, state.attenUnit)}
+        <div class="field" style="grid-column: 1 / -1;">
           <label for="man-lambda">Lunghezza d’onda $\\lambda$ (m)</label>
-          <input id="man-lambda" type="number" step="50" min="1" value="${state.lambdaMeters}" />
+          <input id="man-lambda" type="number" step="any" min="0.001" value="${state.lambdaMeters}" />
         </div>
       </div>
       <div id="man-lossy-calc" style="margin-top:0.55rem; font-family:var(--font-sans); font-size:0.82rem; color:var(--ink-secondary); line-height:1.55;">
-        <span id="man-alpha-val">${tex(`\\alpha = \\frac{A}{20\\log_{10} e} = ${fmtNum(alphaNpCur, 3)}\\text{ Np/km}`)}</span>
+        <span id="man-alpha-val">${tex(formatAlphaConversionTex(state.alphaDbPerKm, state.attenUnit))}</span>
       </div>
       <label class="lossy-toggle" style="margin-top:0.6rem;">
         <input type="checkbox" id="man-compare-methods" ${state.compareLossyMethods ? 'checked' : ''} />
@@ -2370,21 +2689,30 @@ export function initLabSimulator(container) {
       const manLambda = sidebar.querySelector('#man-lambda');
       const calcOut = sidebar.querySelector('#man-lossy-calc');
 
+      sidebar.querySelectorAll('[data-atten-unit]').forEach((unitBtn) => {
+        unitBtn.addEventListener('click', () => {
+          const nextUnit = unitBtn.getAttribute('data-atten-unit');
+          if (nextUnit && nextUnit !== state.attenUnit) {
+            state.attenUnit = nextUnit;
+            renderManualSidebar();
+          }
+        });
+      });
+
       const refreshCalc = () => {
-        const aNp = dbPerKmToNpPerKm(state.alphaDbPerKm);
         const target = calcOut.querySelector('#man-alpha-val');
         if (target) {
-          target.innerHTML = tex(`\\alpha = \\frac{A}{20\\log_{10} e} = ${fmtNum(aNp, 3)}\\text{ Np/km}`);
+          target.innerHTML = tex(formatAlphaConversionTex(state.alphaDbPerKm, state.attenUnit));
         }
       };
 
       manAlpha.addEventListener('input', () => {
-        state.alphaDbPerKm = Math.max(0, parseFloat(manAlpha.value) || 0);
+        state.alphaDbPerKm = parseAlphaInputToDbPerKm(manAlpha.value, state.attenUnit);
         refreshCalc();
         renderChart();
       });
       manLambda.addEventListener('input', () => {
-        state.lambdaMeters = Math.max(1, parseFloat(manLambda.value) || 1000);
+        state.lambdaMeters = Math.max(0.001, parseFloat(manLambda.value) || 1000);
         renderChart();
       });
       const manCompare = sidebar.querySelector('#man-compare-methods');
@@ -2772,10 +3100,12 @@ export function initLabSimulator(container) {
     } else if (state.tool === 'attenuate') {
       if (!state.draftAttenStart) {
         state.draftAttenStart = activeG;
+        state.snapTarget = getSnapCandidate(rawG);
         updateToolHint();
         renderChart();
+        renderLoupe();
       } else {
-        const target = computeRadialAttenTarget(state.draftAttenStart, rawG);
+        const target = computeRadialAttenTarget(state.draftAttenStart, snap ? snap.g : rawG);
         const provisionalAt = { fromG: state.draftAttenStart, toG: target.g, factor: target.factor };
         const comp = resolveCompanionForAttenuation(provisionalAt, lp);
         const atIdx = state.attenuations.length + 1;

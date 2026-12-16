@@ -167,6 +167,20 @@ export function dbPerKmToNpPerKm(alphaDbPerKm) {
 }
 
 /**
+ * Convert attenuation constant from dB/km to Np/m
+ */
+export function dbPerKmToNpPerM(alphaDbPerKm) {
+  return dbPerKmToNpPerKm(alphaDbPerKm) / 1000;
+}
+
+/**
+ * Convert attenuation constant from Np/m to dB/km
+ */
+export function npPerMToDbPerKm(alphaNpPerM) {
+  return Math.max(0, alphaNpPerM) * 1000 * DB_PER_NP;
+}
+
+/**
  * Physical distance in km given electrical length d/lambda and wavelength lambda [m]
  */
 export function physicalDistanceKm(dOverLambda, lambdaMeters) {
